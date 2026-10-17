@@ -1,15 +1,16 @@
 import Link from 'next/link'
-import { LayoutDashboard, Mail } from 'lucide-react'
+import { LayoutDashboard, Mail, Megaphone } from 'lucide-react'
 
 const TABS = [
   { id: 'tableau', href: '/admin', label: 'Tableau de bord', icon: LayoutDashboard },
   { id: 'emails', href: '/admin/emails', label: 'Emails', icon: Mail },
+  { id: 'campagnes', href: '/admin/campagnes', label: 'Campagnes', icon: Megaphone },
 ] as const
 
-/** Onglets de l'admin : tableau de bord et envoi d'emails. */
+/** Onglets de l'admin : tableau de bord, envoi d'emails, campagnes automatiques. */
 export default function AdminTabs({ active }: { active: (typeof TABS)[number]['id'] }) {
   return (
-    <nav aria-label="Sections de l'admin" className="flex gap-6 border-b border-gray-200">
+    <nav aria-label="Sections de l'admin" className="flex flex-wrap gap-x-6 border-b border-gray-200">
       {TABS.map(({ id, href, label, icon: Icon }) => (
         <Link
           key={id}
