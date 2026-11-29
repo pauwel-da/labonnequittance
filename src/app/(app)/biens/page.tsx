@@ -7,14 +7,9 @@ import type { Bien, BienType, Locataire, Proprietaire, QuittanceRecord } from '@
 import { Plus, Home, Pencil, Trash2, X, Loader2, AlertTriangle, ArrowRight, ChevronRight } from 'lucide-react'
 import OnboardingChecklist from '@/components/OnboardingChecklist'
 import { isOnboardingComplete, isProfileComplete } from '@/lib/onboarding'
-import { LMNP_BIENS_URL } from '@/lib/promo-config'
+import { LMNP_BIENS_CLICK_ID, LMNP_BIENS_URL } from '@/lib/promo-config'
 import { nomsLocataires } from '@/lib/colocation'
-
-function trackEvent(name: string) {
-  if (typeof window !== 'undefined' && 'sa_event' in window) {
-    (window as Window & { sa_event: (n: string) => void }).sa_event(name)
-  }
-}
+import ServiceLink from '../services/ServiceLink'
 
 const TYPES: { value: BienType; label: string }[] = [
   { value: 'meuble', label: 'Meublé' },
@@ -180,11 +175,11 @@ export default function BiensPage() {
           <h2 id="declaration-fiscale" className="px-1 mb-1.5 text-xs font-semibold uppercase tracking-wider text-gray-500">
             Déclaration fiscale
           </h2>
-          <a
+          {/* Clic compté dans Simple Analytics (lmnp_biens_clic) et en base pour /admin */}
+          <ServiceLink
             href={LMNP_BIENS_URL}
-            target="_blank"
-            rel="noopener"
-            onClick={() => trackEvent('lmnp_biens_clic')}
+            serviceId={LMNP_BIENS_CLICK_ID}
+            event="lmnp_biens_clic"
             className="flex items-center gap-3 min-h-17 bg-white hover:bg-gray-50 rounded-xl shadow-sm pl-3.5 pr-3 py-3 transition-colors"
           >
             <Image src="/promo/lmnp-simple-icon.png" alt="" width={200} height={211} className="w-9 h-auto shrink-0" />
@@ -196,7 +191,7 @@ export default function BiensPage() {
               <span className="sr-only">(s&apos;ouvre dans un nouvel onglet)</span>
             </span>
             <ChevronRight size={20} className="shrink-0 text-gray-500" />
-          </a>
+          </ServiceLink>
         </section>
       )}
 

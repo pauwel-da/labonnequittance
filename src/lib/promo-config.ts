@@ -10,3 +10,6 @@ export type PromoEvent = 'shown' | 'closed' | 'discover' | 'notify'
 
 // Lien permanent sous la liste des biens (page /biens), si au moins un bien meublé.
 export const LMNP_BIENS_URL = 'https://lmnpsimple.fr/?utm_source=labonnequittance&utm_medium=biens&utm_campaign=lbq_biens'
+// Ses clics vont dans service_clicks sous cet id, distinct de 'lmnp-simple' (/services)
+// pour garder l'origine (carte « Clics vers LMNP Simple » de /admin).
+export const LMNP_BIENS_CLICK_ID = 'lmnp-simple-biens'

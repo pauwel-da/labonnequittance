@@ -2,13 +2,16 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { SERVICE_CATEGORIES } from '@/lib/services-config'
+import { LMNP_BIENS_CLICK_ID } from '@/lib/promo-config'
 
-const SERVICE_IDS = new Set(SERVICE_CATEGORIES.flatMap(c => c.offers.map(o => o.id)))
+// Services du catalogue /services, plus les liens sortants suivis ailleurs dans l'app.
+const SERVICE_IDS = new Set([...SERVICE_CATEGORIES.flatMap(c => c.offers.map(o => o.id)), LMNP_BIENS_CLICK_ID])
 
 /**
  * Enregistre un clic vers un service (table service_clicks, supabase/services.sql)
  * pour l'utilisateur connecté. Sert à rapprocher les clics Cautioneo des contrats
- * signés. Ne bloque jamais le lien : toute erreur est simplement ignorée.
+ * signés, et à suivre les clics vers LMNP Simple. Ne bloque jamais le lien : toute
+ * erreur est simplement ignorée.
  */
 export async function recordServiceClick(serviceId: string): Promise<{ ok: boolean }> {
   if (!SERVICE_IDS.has(serviceId)) return { ok: false }

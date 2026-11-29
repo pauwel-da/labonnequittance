@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { AlertTriangle, Mail, RefreshCw, Search, X } from 'lucide-react'
 import { getAdminUser } from '@/lib/admin'
-import { getAdminData, type PromoClick, type Result, type UserOverview } from '@/lib/admin-data'
+import { getAdminData, lmnpClicks, LMNP_SOURCES, type LmnpSource, type PromoClick, type Result, type UserOverview } from '@/lib/admin-data'
 import { BarChart, Funnel } from './charts'
 import DeleteUserButton from './DeleteUserButton'
 import CopyButton from './CopyButton'
@@ -130,6 +130,13 @@ function Check({ on, label }: { on: boolean; label: string }) {
   )
 }
 
+const LMNP_SOURCE_LABEL: Record<LmnpSource, string> = {
+  popup: 'Popup « Découvrir »',
+  services: 'Page /services',
+  biens: 'Page /biens',
+}
+const LMNP_SOURCE_SHORT: Record<LmnpSource, string> = { popup: 'popup', services: 'services', biens: 'biens' }
+
 const LEVEL_STYLE: Record<string, string> = {
   error: 'bg-red-50 text-red-700',
   warning: 'bg-amber-50 text-amber-700',
@@ -206,6 +213,20 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     email: emailById.get(u.userId) ?? null,
     at: u.lastAt,
     note: `${u.clicks} clic${u.clicks > 1 ? 's' : ''}`,
+  }))
+
+  // Clics vers LMNP Simple, toutes origines (popup, /services, /biens)
+  const lmnp = data.promo.ok || data.services.ok
+    ? lmnpClicks(data.promo.ok ? data.promo.data : null, data.services.ok ? data.services.data : null)
+    : null
+  const lmnpList = (lmnp?.users ?? []).map(u => ({
+    userId: u.userId,
+    email: emailById.get(u.userId) ?? null,
+    at: u.lastAt,
+    note: LMNP_SOURCES.flatMap(s => {
+      const n = u.clicks[s]
+      return n ? [n > 1 ? `${LMNP_SOURCE_SHORT[s]} ×${n}` : LMNP_SOURCE_SHORT[s]] : []
+    }).join(' · '),
   }))
 
   const matchedUsers = q
@@ -456,6 +477,37 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           </>
         ) : (
           <SectionError error={errorOf(data.promo) ?? ''} />
+        )}
+      </Card>
+
+      {/* Clics vers LMNP Simple, toutes origines */}
+      <Card title="Clics vers LMNP Simple" subtitle="Toutes origines : popup du dashboard, page /services, lien de la page /biens">
+        {lmnp ? (
+          <>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs mb-4">
+            <div className="bg-gray-50 rounded-xl px-3 py-2.5">
+              <p className="text-lg font-bold tabular-nums text-[#008020]">{lmnp.users.length}</p>
+              <p className="text-gray-500">Utilisateurs</p>
+            </div>
+            {LMNP_SOURCES.map(s => {
+              const stats = lmnp.bySource[s]
+              return (
+                <div key={s} className="bg-gray-50 rounded-xl px-3 py-2.5">
+                  <p className="text-lg font-bold tabular-nums text-gray-900">
+                    {stats ? stats.clicks : '—'}{' '}
+                    <span className="text-xs font-medium text-gray-400">
+                      {!stats ? 'indisponible' : s === 'popup' ? '1er clic par personne' : `${stats.users} utilisateur${stats.users > 1 ? 's' : ''}`}
+                    </span>
+                  </p>
+                  <p className="text-gray-500">{LMNP_SOURCE_LABEL[s]}</p>
+                </div>
+              )
+            })}
+          </div>
+          <EmailList title="Ont cliqué" items={lmnpList} writeHref="/admin/emails?liste=lmnp" />
+          </>
+        ) : (
+          <SectionError error={errorOf(data.services) ?? ''} />
         )}
       </Card>
 
