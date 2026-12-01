@@ -14,6 +14,7 @@ create table if not exists public.service_clicks (
   user_id    uuid not null references auth.users (id) on delete cascade,
   service_id text not null,            -- id dans src/lib/services-config.ts : cautioneo, lmnp-simple
                                        -- (+ lmnp-simple-biens : lien de la page /biens, src/lib/promo-config.ts)
+                                       -- (+ cautioneo-noel : bandeau d'une offre du tableau de bord, même fichier)
   clicked_at timestamptz not null default now()
 );
 create index if not exists service_clicks_service_idx on public.service_clicks (service_id, clicked_at desc);

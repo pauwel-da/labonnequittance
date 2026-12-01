@@ -1,11 +1,16 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
-import { SERVICE_CATEGORIES } from '@/lib/services-config'
+import { OFFRE_IDS, SERVICE_CATEGORIES } from '@/lib/services-config'
 import { LMNP_BIENS_CLICK_ID } from '@/lib/promo-config'
 
-// Services du catalogue /services, plus les liens sortants suivis ailleurs dans l'app.
-const SERVICE_IDS = new Set([...SERVICE_CATEGORIES.flatMap(c => c.offers.map(o => o.id)), LMNP_BIENS_CLICK_ID])
+// Services du catalogue /services, bandeaux de leurs offres temporaires (tableau de bord),
+// plus les liens sortants suivis ailleurs dans l'app.
+const SERVICE_IDS = new Set([
+  ...SERVICE_CATEGORIES.flatMap(c => c.offers.map(o => o.id)),
+  ...OFFRE_IDS,
+  LMNP_BIENS_CLICK_ID,
+])
 
 /**
  * Enregistre un clic vers un service (table service_clicks, supabase/services.sql)

@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { AlertTriangle, Mail, RefreshCw, Search, X } from 'lucide-react'
 import { getAdminUser } from '@/lib/admin'
-import { getAdminData, lmnpClicks, LMNP_SOURCES, type LmnpSource, type PromoClick, type Result, type UserOverview } from '@/lib/admin-data'
+import { getAdminData, lmnpClicks, LMNP_SOURCES, partnerClicks, type LmnpSource, type PromoClick, type Result, type UserOverview } from '@/lib/admin-data'
 import { BarChart, Funnel } from './charts'
 import DeleteUserButton from './DeleteUserButton'
 import CopyButton from './CopyButton'
@@ -206,13 +206,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const discoverList = data.promo.ok ? withEmails(data.promo.data.discoverList) : []
   const notifyList = data.promo.ok ? withEmails(data.promo.data.notifyList) : []
 
-  // Clics vers Cautioneo depuis /services (à rapprocher des contrats signés)
-  const cautioneo = data.services.ok ? data.services.data.byService['cautioneo'] ?? { total: 0, last7d: 0, users: [] } : null
+  // Clics vers Cautioneo : /services et bandeaux de ses offres (à rapprocher des contrats signés)
+  const cautioneo = data.services.ok ? partnerClicks(data.services.data, 'cautioneo') : null
   const cautioneoList = (cautioneo?.users ?? []).map(u => ({
     userId: u.userId,
     email: emailById.get(u.userId) ?? null,
     at: u.lastAt,
-    note: `${u.clicks} clic${u.clicks > 1 ? 's' : ''}`,
+    note: cautioneo!.sources.flatMap(s => {
+      const n = u.clicks[s.id]
+      return n ? [n > 1 ? `${s.short} ×${n}` : s.short] : []
+    }).join(' · '),
   }))
 
   // Clics vers LMNP Simple, toutes origines (popup, /services, /biens)
@@ -512,18 +515,25 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </Card>
 
       {/* Cautioneo */}
-      <Card title="Cautioneo" subtitle="Clics sur « Découvrir Cautioneo » depuis /services · à rapprocher des contrats signés">
+      <Card title="Cautioneo" subtitle="Clics depuis la page /services et les bandeaux de ses offres du tableau de bord · à rapprocher des contrats signés">
         {cautioneo ? (
           <>
-          <div className="grid grid-cols-3 gap-3 text-xs mb-4">
-            <div className="bg-gray-50 rounded-xl px-3 py-2.5">
-              <p className="text-lg font-bold tabular-nums text-gray-900">{cautioneo.total}</p>
-              <p className="text-gray-500">Clics</p>
-            </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs mb-4">
             <div className="bg-gray-50 rounded-xl px-3 py-2.5">
               <p className="text-lg font-bold tabular-nums text-[#008020]">{cautioneo.users.length}</p>
               <p className="text-gray-500">Utilisateurs</p>
             </div>
+            {cautioneo.sources.map(s => (
+              <div key={s.id} className="bg-gray-50 rounded-xl px-3 py-2.5">
+                <p className="text-lg font-bold tabular-nums text-gray-900">
+                  {s.clicks}{' '}
+                  <span className="text-xs font-medium text-gray-400">
+                    {`${s.users} utilisateur${s.users > 1 ? 's' : ''}`}
+                  </span>
+                </p>
+                <p className="text-gray-500">{s.label}</p>
+              </div>
+            ))}
             <div className="bg-gray-50 rounded-xl px-3 py-2.5">
               <p className="text-lg font-bold tabular-nums text-gray-900">{cautioneo.last7d}</p>
               <p className="text-gray-500">Clics (7 jours)</p>

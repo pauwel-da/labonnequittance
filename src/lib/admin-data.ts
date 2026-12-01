@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from './admin'
 import type { ListeEmails } from './admin-email'
 import { LMNP_BIENS_CLICK_ID, PROMO_LMNP } from './promo-config'
+import { SERVICE_CATEGORIES } from './services-config'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -76,6 +77,16 @@ export interface LmnpClicks {
   bySource: Record<LmnpSource, { clicks: number; users: number } | null>
   /** Un utilisateur par ligne, dernier clic en premier, avec ses clics par origine. */
   users: { userId: string; lastAt: string; clicks: Partial<Record<LmnpSource, number>> }[]
+}
+
+/** Clics vers un partenaire : sa carte de /services et les bandeaux de ses offres (voir partnerClicks). */
+export interface PartnerClicks {
+  /** Par origine : la carte /services (id du service), puis chaque offre temporaire (id de l'offre). */
+  sources: { id: string; label: string; short: string; clicks: number; users: number }[]
+  /** Clics des 7 derniers jours, toutes origines. */
+  last7d: number
+  /** Un utilisateur par ligne, dernier clic en premier, avec ses clics par id d'origine. */
+  users: { userId: string; lastAt: string; clicks: Record<string, number> }[]
 }
 
 export interface AdminData {
@@ -329,6 +340,36 @@ export function lmnpClicks(promo: PromoStats | null, services: ServiceStats | nu
   return { bySource, users }
 }
 
+/**
+ * Regroupe les clics vers un partenaire (service_clicks) : bouton de sa carte
+ * /services et bandeaux de ses offres temporaires du tableau de bord
+ * (src/lib/services-config.ts), offres terminées comprises.
+ */
+export function partnerClicks(services: ServiceStats, serviceId: string): PartnerClicks {
+  const service = SERVICE_CATEGORIES.flatMap(c => c.offers).find(o => o.id === serviceId)
+  const origins = [
+    { id: serviceId, label: 'Page /services', short: 'services' },
+    ...(service?.offres ?? []).map(o => ({ id: o.id, label: `Bandeau « ${o.etiquette} »`, short: o.etiquette.toLowerCase() })),
+  ]
+  let last7d = 0
+  const perUser = new Map<string, PartnerClicks['users'][number]>()
+  const sources = origins.map(origin => {
+    const stats = services.byService[origin.id] ?? { total: 0, last7d: 0, users: [] }
+    last7d += stats.last7d
+    for (const r of stats.users) {
+      const u = perUser.get(r.userId)
+      if (!u) perUser.set(r.userId, { userId: r.userId, lastAt: r.lastAt, clicks: { [origin.id]: r.clicks } })
+      else {
+        u.clicks[origin.id] = r.clicks
+        if (Date.parse(r.lastAt) > Date.parse(u.lastAt)) u.lastAt = r.lastAt
+      }
+    }
+    return { ...origin, clicks: stats.total, users: stats.users.length }
+  })
+  const users = [...perUser.values()].sort((a, b) => Date.parse(b.lastAt) - Date.parse(a.lastAt))
+  return { sources, last7d, users }
+}
+
 // ── Point d'entrée ────────────────────────────────────────────────────────────
 
 /**
@@ -370,7 +411,7 @@ export async function getListesEmails(): Promise<Result<ListeEmails[]>> {
       { id: 'janvier', label: '« Me prévenir en janvier »', emails: emails((promo?.notifyList ?? []).map(c => c.userId)) },
       { id: 'decouvrir', label: 'Clics « Découvrir »', emails: emails((promo?.discoverList ?? []).map(c => c.userId)) },
       { id: 'lmnp', label: 'Clics LMNP Simple (toutes origines)', emails: emails(lmnpClicks(promo, services).users.map(u => u.userId)) },
-      { id: 'cautioneo', label: 'Clics Cautioneo', emails: emails((services?.byService['cautioneo']?.users ?? []).map(u => u.userId)) },
+      { id: 'cautioneo', label: 'Clics Cautioneo (/services et offres)', emails: emails(services ? partnerClicks(services, 'cautioneo').users.map(u => u.userId) : []) },
     ]
   })
 }

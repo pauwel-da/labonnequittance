@@ -10,6 +10,7 @@ import { FileText, Download, ChevronLeft, ChevronRight, Users, AlertCircle, Aler
 import OnboardingChecklist from '@/components/OnboardingChecklist'
 import InAppBrowserNotice from '@/components/InAppBrowserNotice'
 import { badgeFoyer, emailsLocataires, nomsLocataires } from '@/lib/colocation'
+import BandeauOffre from './BandeauOffre'
 
 function monthLabel(year: number, month: number) {
   return new Date(year, month, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
@@ -442,6 +443,12 @@ export default function DashboardPage() {
           locataires={locataires}
           quittances={quittances}
         />
+      )}
+
+      {/* Offre d'un partenaire : comptes déjà actifs (un locataire et une quittance
+          téléchargée ou envoyée), pour ne pas gêner la première quittance. */}
+      {!loading && locataires.length > 0 && quittances.some(q => q.action === 'telecharge' || q.action === 'envoye') && (
+        <BandeauOffre />
       )}
 
       {loading ? (
